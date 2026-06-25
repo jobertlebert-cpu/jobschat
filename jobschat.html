@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>JobsChat Messenger</title>
+
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: #0b1320;
+    color: #e5e7eb;
+    overscroll-behavior: none;
+  }
+
+  #loginBox {
+    display: none;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+  }
+  #loginBox.show { display: flex; }
+
+  .loginCard {
+    width: 100%;
+    max-width: 360px;
+    background: #111827;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  .loginCard h2 {
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 18px;
+  }
+
+  input, button, textarea {
+    padding: 12px 14px;
+    margin: 6px 0;
+    width: 100%;
+    border-radius: 10px;
+    border: none;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  input {
+    background: #1f2937;
+    color: #fff;
+    outline: none;
+    border: 1px solid #2b3645;
+  }
+  input:focus { border-color: #2563eb; }
+
+  button {
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background .15s ease, transform .1s ease;
+  }
+  button:hover { background: #1d4ed8; }
+  button:active { transform: scale(0.98); }
+  .secondaryBtn {
+    background: #1f2937;
+    border: 1px solid #2b3645;
+  }
+  .secondaryBtn:hover { background: #273449; }
+
+  #authError {
+    color: #f87171;
+    font-size: 13px;
+    min-height: 18px;
+    text-align: center;
+    margin-top: 4px;
+  }
+
+  /* WAITING / SETUP SCREEN */
+  #setupBox {
+    display: none;
+    height: 100vh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+    text-align: center;
+  }
+  #setupBox.show { display: flex; }
+  #setupBox .card {
+    width: 100%;
+    max-width: 380px;
+    background: #111827;
+    border-radius: 16px;
+    padding: 24px;
+  }
+  #setupBox p { color: #9ca3af; font-size: 14px; line-height: 1.5; }
+  #linkBox {
+    background: #1f2937;
+    border: 1px solid #2b3645;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    word-break: break-all;
+    color: #93c5fd;
+    margin: 12px 0;
+    text-align: left;
+  }
+  .pulse {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #2563eb; display: inline-block; margin-right: 6px;
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse {
+    0% { opacity: 1; transform: scale(1); }
+    50% { opacity: .4; transform: scale(1.3); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* CHAT */
+  #chatBox {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+  }
+  #chatBox.show { display: flex; }
+
+  #topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #111827;
+    border-bottom: 1px solid #1f2937;
+    flex-shrink: 0;
+  }
+  #topBar .title { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  #topBar .userEmail {
+    font-size: 12px;
+    color: #9ca3af;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topBtn {
+    width: auto;
+    margin: 0;
+    padding: 8px 14px;
+    font-size: 13px;
+    background: #374151;
+  }
+  .topBtn:hover { background: #4b5563; }
+
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .dateDivider {
+    text-align: center;
+    color: #6b7280;
+    font-size: 12px;
+    margin: 14px 0 8px;
+  }
+
+  .msgRow {
+    display: flex;
+    flex-direction: column;
+    max-width: 76%;
+    margin: 3px 0;
+    animation: popIn .18s ease-out;
+  }
+  .msgRow.me { align-self: flex-end; align-items: flex-end; }
+  .msgRow.them { align-self: flex-start; align-items: flex-start; }
+
+  .senderLabel {
+    font-size: 11px;
+    color: #9ca3af;
+    margin: 6px 4px 2px;
+  }
+
+  .bubble {
+    padding: 9px 13px;
+    border-radius: 18px;
+    line-height: 1.35;
+    font-size: 14.5px;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .me .bubble {
+    background: #2563eb;
+    color: white;
+    border-bottom-right-radius: 6px;
+  }
+  .them .bubble {
+    background: #1f2937;
+    color: #e5e7eb;
+    border-bottom-left-radius: 6px;
+  }
+
+  .msgRow.grouped .bubble { border-radius: 18px; }
+  .msgRow.me.grouped .bubble { border-top-right-radius: 18px; border-bottom-right-radius: 6px; }
+  .msgRow.them.grouped .bubble { border-top-left-radius: 18px; border-bottom-left-radius: 6px; }
+
+  .timeStamp {
+    font-size: 10.5px;
+    color: #6b7280;
+    margin: 2px 6px 0;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  #typingIndicator {
+    font-size: 12px;
+    color: #9ca3af;
+    padding: 2px 14px 6px;
+    min-height: 16px;
+    flex-shrink: 0;
+  }
+
+  #inputBar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 10px;
+    background: #111827;
+    border-top: 1px solid #1f2937;
+    flex-shrink: 0;
+  }
+  #msgInput {
+    flex: 1;
+    margin: 0;
+    resize: none;
+    max-height: 100px;
+    border-radius: 20px;
+    padding: 10px 16px;
+    background: #1f2937;
+    color: #fff;
+    border: 1px solid #2b3645;
+  }
+  #sendBtn {
+    width: auto;
+    margin: 0;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  #messages::-webkit-scrollbar { width: 6px; }
+  #messages::-webkit-scrollbar-thumb { background: #1f2937; border-radius: 3px; }
+
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1f2937;
+    color: #e5e7eb;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    z-index: 50;
+    opacity: 0;
+    transition: opacity .2s ease;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+
+<body>
+
+<div id="loginBox">
+  <div class="loginCard">
+    <h2>💬 JobsChat</h2>
+    <input id="email" type="email" placeholder="Email" autocomplete="username">
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="loginBtn">Login</button>
+    <button id="registerBtn" class="secondaryBtn">Create Account</button>
+    <div id="authError"></div>
+  </div>
+</div>
+
+<div id="setupBox">
+  <div class="card">
+    <h2 id="setupTitle">Your Private Chat Link</h2>
+    <p id="setupDesc">Share this link with the one person you want to chat with. Once they open it and log in, you two will be connected one-on-one.</p>
+    <div id="linkBox">Generating...</div>
+    <button id="copyLinkBtn">Copy Link</button>
+    <p id="waitingNote" style="display:none;"><span class="pulse"></span>Waiting for the other person to join...</p>
+    <button id="setupLogoutBtn" class="secondaryBtn">Logout</button>
+  </div>
+</div>
+
+<div id="chatBox">
+  <div id="topBar">
+    <div class="title">💬 <span id="partnerLabel">JobsChat</span></div>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <span class="userEmail" id="userEmailLabel"></span>
+      <button id="logoutBtn" class="topBtn">Logout</button>
+    </div>
+  </div>
+
+  <div id="messages"></div>
+  <div id="typingIndicator"></div>
+
+  <div id="inputBar">
+    <textarea id="msgInput" rows="1" placeholder="Type a message..."></textarea>
+    <button id="sendBtn">➤</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+  doc,
+  setDoc,
+  getDoc,
+  deleteDoc,
+  updateDoc,
+  limit
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+// ===== Firebase Config (UNCHANGED - do not edit) =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBkoXYsYjh9iNbv-dLWSXf26LxYnbODkfQ",
+  authDomain: "jobert-25dad.firebaseapp.com",
+  projectId: "jobert-25dad",
+  storageBucket: "jobert-25dad.firebasestorage.app",
+  messagingSenderId: "155662356672",
+  appId: "1:155662356672:web:b69c32c4005beb81f35d25"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// ===== UI refs =====
+const loginBox = document.getElementById("loginBox");
+const setupBox = document.getElementById("setupBox");
+const chatBox = document.getElementById("chatBox");
+const messagesDiv = document.getElementById("messages");
+const authError = document.getElementById("authError");
+const userEmailLabel = document.getElementById("userEmailLabel");
+const partnerLabel = document.getElementById("partnerLabel");
+const msgInput = document.getElementById("msgInput");
+const typingIndicator = document.getElementById("typingIndicator");
+const linkBox = document.getElementById("linkBox");
+const waitingNote = document.getElementById("waitingNote");
+const toastEl = document.getElementById("toast");
+
+let unsubscribeMessages = null;
+let unsubscribeTyping = null;
+let unsubscribeRoom = null;
+let typingTimeout = null;
+
+// The room/chat id this session is tied to: either my own uid (owner mode)
+// or the uid found in ?chat=xxxx in the URL (guest mode).
+const urlParams = new URLSearchParams(window.location.search);
+const linkedChatId = urlParams.get("chat"); // null if I'm visiting my own root link
+
+loginBox.classList.add("show");
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  setTimeout(() => toastEl.classList.remove("show"), 2000);
+}
+
+function showError(msg) { authError.textContent = msg; }
+function clearError() { authError.textContent = ""; }
+function friendlyAuthError(err) {
+  const code = err.code || "";
+  if (code.includes("invalid-email")) return "Invalid email address.";
+  if (code.includes("user-not-found") || code.includes("invalid-credential") || code.includes("wrong-password")) return "Incorrect email or password.";
+  if (code.includes("email-already-in-use")) return "That email is already registered.";
+  if (code.includes("weak-password")) return "Password should be at least 6 characters.";
+  return err.message || "Something went wrong.";
+}
+function formatTime(ts) {
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  let h = d.getHours();
+  const m = d.getMinutes().toString().padStart(2, "0");
+  const ampm = h >= 12 ? "PM" : "AM";
+  h = h % 12; if (h === 0) h = 12;
+  return `${h}:${m} ${ampm}`;
+}
+function formatDateDivider(ts) {
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const today = new Date();
+  const isToday = d.toDateString() === today.toDateString();
+  if (isToday) return "Today";
+  return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+function showOnly(boxToShow) {
+  [loginBox, setupBox, chatBox].forEach(b => b.classList.remove("show"));
+  boxToShow.classList.add("show");
+}
+
+// ===== Auth actions =====
+document.getElementById("registerBtn").onclick = async () => {
+  clearError();
+  const em = email.value.trim();
+  const pw = password.value;
+  if (!em || !pw) return showError("Enter email and password.");
+  try {
+    await createUserWithEmailAndPassword(auth, em, pw);
+  } catch (err) {
+    showError(friendlyAuthError(err));
+  }
+};
+
+document.getElementById("loginBtn").onclick = async () => {
+  clearError();
+  const em = email.value.trim();
+  const pw = password.value;
+  if (!em || !pw) return showError("Enter email and password.");
+  try {
+    await signInWithEmailAndPassword(auth, em, pw);
+  } catch (err) {
+    showError(friendlyAuthError(err));
+  }
+};
+
+function cleanupListeners() {
+  if (unsubscribeMessages) unsubscribeMessages();
+  if (unsubscribeTyping) unsubscribeTyping();
+  if (unsubscribeRoom) unsubscribeRoom();
+  unsubscribeMessages = unsubscribeTyping = unsubscribeRoom = null;
+}
+
+document.getElementById("logoutBtn").onclick = () => signOut(auth);
+document.getElementById("setupLogoutBtn").onclick = () => signOut(auth);
+
+document.getElementById("copyLinkBtn").onclick = async () => {
+  const link = linkBox.textContent;
+  try {
+    await navigator.clipboard.writeText(link);
+    showToast("Link copied!");
+  } catch {
+    showToast("Couldn't copy — long-press to select it manually.");
+  }
+};
+
+// ===== Room logic =====
+// Room ID rules:
+// - If I opened my OWN base link (no ?chat=), the room id is MY uid. I'm the "owner".
+// - If I opened a link with ?chat=OWNER_UID, the room id is that OWNER_UID. I'm the "guest".
+// Room doc shape: { owner: uid, ownerEmail, guest: uid|null, guestEmail: null }
+// Only owner + the single locked-in guest may use that room (enforced by your Firestore rules).
+
+async function ensureRoomAndEnter(user) {
+  const roomId = linkedChatId || user.uid;
+  const roomRef = doc(db, "chats", roomId);
+  const roomSnap = await getDoc(roomRef);
+
+  if (!linkedChatId) {
+    // I'm on my own base link -> I should be the owner of this room.
+    if (!roomSnap.exists()) {
+      await setDoc(roomRef, {
+        owner: user.uid,
+        ownerEmail: user.email,
+        guest: null,
+        guestEmail: null,
+        createdAt: serverTimestamp()
+      });
+    } else {
+      const data = roomSnap.data();
+      if (data.owner !== user.uid) {
+        showToast("Something went wrong setting up your room.");
+        return;
+      }
+    }
+  } else {
+    // I followed someone else's link.
+    if (!roomSnap.exists()) {
+      showToast("This chat link is invalid or no longer active.");
+      await signOut(auth);
+      return;
+    }
+    const data = roomSnap.data();
+    if (data.owner === user.uid) {
+      // The owner clicked their own shared link — just treat as owner view.
+    } else if (!data.guest) {
+      await updateDoc(roomRef, { guest: user.uid, guestEmail: user.email });
+    } else if (data.guest !== user.uid) {
+      showToast("This private chat already has two people in it.");
+      await signOut(auth);
+      return;
+    }
+  }
+
+  watchRoom(roomId, user);
+}
+
+function watchRoom(roomId, user) {
+  if (unsubscribeRoom) unsubscribeRoom();
+  const roomRef = doc(db, "chats", roomId);
+
+  unsubscribeRoom = onSnapshot(roomRef, (snap) => {
+    if (!snap.exists()) return;
+    const data = snap.data();
+    const iAmOwner = data.owner === user.uid;
+    const partnerEmail = iAmOwner ? data.guestEmail : data.ownerEmail;
+    const hasPartner = !!(data.guest);
+
+    if (!hasPartner && iAmOwner) {
+      showOnly(setupBox);
+      const link = `${window.location.origin}${window.location.pathname}?chat=${user.uid}`;
+      linkBox.textContent = link;
+      waitingNote.style.display = "block";
+      cleanupChatListeners();
+      return;
+    }
+
+    showOnly(chatBox);
+    partnerLabel.textContent = partnerEmail || "Private Chat";
+    userEmailLabel.textContent = user.email;
+
+    loadMessages(user, roomId);
+    listenTyping(user, roomId);
+  });
+}
+
+function cleanupChatListeners() {
+  if (unsubscribeMessages) unsubscribeMessages();
+  if (unsubscribeTyping) unsubscribeTyping();
+  unsubscribeMessages = unsubscribeTyping = null;
+  activeRoomId = null;
+  messagesDiv.innerHTML = "";
+  messagesDiv.dataset.renderedIds = "";
+}
+
+// ===== Auth state =====
+onAuthStateChanged(auth, user => {
+  if (user) {
+    clearError();
+    ensureRoomAndEnter(user);
+  } else {
+    cleanupListeners();
+    activeRoomId = null;
+    messagesDiv.innerHTML = "";
+    password.value = "";
+    showOnly(loginBox);
+  }
+});
+
+// ===== Sending messages =====
+let activeRoomId = null;
+
+async function sendMessage() {
+  const user = auth.currentUser;
+  if (!user || !activeRoomId) return;
+  const text = msgInput.value.trim();
+  if (!text) return;
+
+  msgInput.value = "";
+  autoGrow();
+  setTyping(false, user, activeRoomId);
+
+  try {
+    await addDoc(collection(db, "chats", activeRoomId, "messages"), {
+      text,
+      userId: user.uid,
+      userEmail: user.email,
+      timestamp: serverTimestamp()
+    });
+  } catch (err) {
+    console.error("Send failed:", err);
+  }
+}
+
+document.getElementById("sendBtn").onclick = sendMessage;
+
+msgInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+msgInput.addEventListener("input", () => {
+  autoGrow();
+  const user = auth.currentUser;
+  if (!user || !activeRoomId) return;
+  setTyping(true, user, activeRoomId);
+  clearTimeout(typingTimeout);
+  typingTimeout = setTimeout(() => setTyping(false, user, activeRoomId), 2000);
+});
+
+function autoGrow() {
+  msgInput.style.height = "auto";
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 100) + "px";
+}
+
+// ===== Typing indicator (per room) =====
+async function setTyping(isTyping, user, roomId) {
+  try {
+    const ref = doc(db, "chats", roomId, "typing", user.uid);
+    if (isTyping) {
+      await setDoc(ref, { email: user.email, typing: true, updatedAt: Date.now() });
+    } else {
+      await deleteDoc(ref).catch(() => {});
+    }
+  } catch (err) { /* non-critical */ }
+}
+
+function listenTyping(user, roomId) {
+  if (unsubscribeTyping) unsubscribeTyping();
+  unsubscribeTyping = onSnapshot(collection(db, "chats", roomId, "typing"), snapshot => {
+    let otherTyping = false;
+    let otherEmail = "";
+    const now = Date.now();
+    snapshot.forEach(d => {
+      const data = d.data();
+      if (d.id !== user.uid && data.typing && (now - (data.updatedAt || 0) < 5000)) {
+        otherTyping = true;
+        otherEmail = data.email;
+      }
+    });
+    typingIndicator.textContent = otherTyping ? `${otherEmail} is typing...` : "";
+  });
+}
+
+// ===== Load + render messages (scoped to room) =====
+function loadMessages(user, roomId) {
+  if (activeRoomId !== roomId) {
+    if (unsubscribeMessages) unsubscribeMessages();
+    unsubscribeMessages = null;
+    messagesDiv.innerHTML = "";
+    messagesDiv.dataset.renderedIds = "";
+  }
+  activeRoomId = roomId;
+
+  if (unsubscribeMessages) return; // already listening for this room
+
+  const q = query(collection(db, "chats", roomId, "messages"), orderBy("timestamp"), limit(500));
+
+  unsubscribeMessages = onSnapshot(q, (snapshot) => {
+    const wasAtBottom = isScrolledNearBottom();
+
+    const docs = snapshot.docs;
+    const currentIds = docs.map(d => d.id).join(",");
+    if (currentIds === messagesDiv.dataset.renderedIds) return;
+    messagesDiv.dataset.renderedIds = currentIds;
+
+    messagesDiv.innerHTML = "";
+
+    let lastSenderId = null;
+    let lastDateStr = null;
+
+    docs.forEach(d => {
+      const msg = d.data();
+      const dateStr = formatDateDivider(msg.timestamp);
+
+      if (dateStr && dateStr !== lastDateStr) {
+        const divider = document.createElement("div");
+        divider.classList.add("dateDivider");
+        divider.textContent = dateStr;
+        messagesDiv.appendChild(divider);
+        lastDateStr = dateStr;
+        lastSenderId = null;
+      }
+
+      const isMe = msg.userId === user.uid;
+      const grouped = lastSenderId === msg.userId;
+
+      const row = document.createElement("div");
+      row.classList.add("msgRow", isMe ? "me" : "them");
+      if (grouped) row.classList.add("grouped");
+
+      if (!isMe && !grouped) {
+        const label = document.createElement("div");
+        label.classList.add("senderLabel");
+        label.textContent = msg.userEmail || "Unknown";
+        row.appendChild(label);
+      }
+
+      const bubble = document.createElement("div");
+      bubble.classList.add("bubble");
+      bubble.textContent = msg.text;
+      row.appendChild(bubble);
+
+      const time = document.createElement("div");
+      time.classList.add("timeStamp");
+      time.textContent = formatTime(msg.timestamp);
+      row.appendChild(time);
+
+      messagesDiv.appendChild(row);
+      lastSenderId = msg.userId;
+    });
+
+    if (wasAtBottom) scrollToBottom();
+  }, (err) => {
+    console.error("Message listener error:", err);
+  });
+}
+
+function isScrolledNearBottom() {
+  const threshold = 80;
+  return messagesDiv.scrollHeight - messagesDiv.scrollTop - messagesDiv.clientHeight < threshold;
+}
+function scrollToBottom() {
+  requestAnimationFrame(() => { messagesDiv.scrollTop = messagesDiv.scrollHeight; });
+}
+</script>
+
+</body>
+</html>
